@@ -97,7 +97,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=b1206">
-<link rel="stylesheet" href="editions.css?v=b1206"><link rel="stylesheet" href="type.css?v=b1206"><style>
+<link rel="stylesheet" href="editions.css?v=b1206"><link rel="stylesheet" href="type.css?v=b1206b"><style>
 /* The diary uses live paper surfaces so the desk grain continues around each note. */
 #stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
  background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
@@ -506,7 +506,7 @@ function naturalHeight(panel) {
     if (c.offsetParent === null) continue;
     const grow = parseFloat(getComputedStyle(c).flexGrow) > 0;
     const m = parseFloat(getComputedStyle(c).marginTop) + parseFloat(getComputedStyle(c).marginBottom);
-    h += m + (grow ? [...c.children].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0) + parseFloat(getComputedStyle(c).rowGap || 0) * Math.max(0, c.children.length - 1) : c.offsetHeight);
+    h += m + (grow ? [...c.children].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0) + (parseFloat(getComputedStyle(c).rowGap) || 0) * Math.max(0, c.children.length - 1) : c.offsetHeight);
   }
   return h;
 }
