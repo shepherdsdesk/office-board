@@ -30,8 +30,8 @@
 /* 종이 수첩·별빛: '진행' 표시를 할 일과 같은 줄에 작게 */
 #stage:is([data-edition=journal],[data-edition=sky]) #grid .taskLine small { display: inline; font-size: .62em; margin: 0 .45em 0 0; opacity: .75; }
 
-/* 목회 다이어리 아래 띠: 다가오는 행사를 한 줄로 나란히 */
-#stage[data-sheet=diary] #grid [data-tile=events] #ddays { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3em 2.4em; }
-#stage[data-sheet=diary] #grid [data-tile=events] .dd { display: flex; align-items: baseline; gap: .6em; padding: 0; border: 0; }
-#stage[data-sheet=diary] #grid [data-tile=events] .dd .n { font-size: calc(2.7 * var(--u)); }
-#stage[data-sheet=diary] #grid [data-tile=events] .dd .c { font-size: calc(2.7 * var(--u)); font-weight: 700; }
+/* 목회 다이어리·종이 수첩 아래 띠: 다가오는 행사를 한 줄로 나란히 */
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-tile=events] #ddays { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3em 2.4em; }
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-tile=events] .dd { display: flex; align-items: baseline; gap: .6em; padding: 0; border: 0; }
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-tile=events] .dd .n { font-size: calc(2.7 * var(--u)); }
+#stage[data-edition=journal]:not(.portrait) #grid:not(.equalTiles):not(.arranging) [data-tile=events] .dd .c { font-size: calc(2.7 * var(--u)); font-weight: 700; }
