@@ -97,7 +97,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="skins.css?v=b1205">
-<link rel="stylesheet" href="editions.css?v=b1205"><link rel="stylesheet" href="type.css?v=b1205b"><style>
+<link rel="stylesheet" href="editions.css?v=b1205"><link rel="stylesheet" href="type.css?v=b1205c"><style>
 /* The diary uses live paper surfaces so the desk grain continues around each note. */
 #stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
  background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
@@ -199,7 +199,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=b1205';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const FULL_MS = 90 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
+const FULL_MS = 30 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
 const LOADED = Date.now();
 const pad2 = n => String(n).padStart(2, '0');
 
@@ -359,6 +359,7 @@ function drawStudio(){
 }
 
 /* ---------- 6. 펜슬 메모 ---------- */
+let memoOffSeen = Date.now();
 let page = 1, list = [], live = null, unsub = null, hideTimer = null, mini, full, ready = false;
 function placeStage() {
   const portrait = rotation === 90 || rotation === 270;
@@ -454,6 +455,9 @@ onSnapshot(board, snap => {
   live = d.live || null;
   if (p !== page) { page = p; list = []; watchPage(); showFull(); }
   else if (live) showFull();
+  // 아이패드에서 '상황판'을 누르거나 앱을 닫으면 메모 전체 화면을 바로 닫음
+  const off = d.cmd && d.cmd.memoOff ? Date.parse(d.cmd.memoOff) : 0;
+  if (off > memoOffSeen) { memoOffSeen = off; if (!live) { clearTimeout(hideTimer); $('full').classList.remove('on'); } }
   renderInk();
   ready = true;
 }, e => { $('status').textContent = '연결 실패 — Firestore 규칙을 확인하세요 (' + e.code + ')'; });

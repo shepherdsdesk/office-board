@@ -107,7 +107,14 @@ function start() {
   document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => updateDoc(board, { page: +b.dataset.page }).catch(err));
   document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { tool.color = b.dataset.color; tool.eraser = false; paintBar(); });
   document.querySelectorAll('[data-width]').forEach(b => b.onclick = () => { tool.width = b.dataset.width; tool.eraser = false; paintBar(); });
-  $('toEdit').onclick = () => { location.href = 'edit.html?k=' + key; };
+  // 다 썼다는 신호: TV가 메모 전체 화면을 바로 닫고 상황판으로 돌아갑니다
+  let doneSent = 0;
+  const memoDone = () => { if (Date.now() - doneSent < 2000) return Promise.resolve(); doneSent = Date.now();
+    return updateDoc(board, { 'cmd.memoOff': new Date().toISOString(), live: null }).catch(() => {}); };
+  $('toEdit').onclick = () => { const go = () => { location.href = 'edit.html?k=' + key; };
+    Promise.race([memoDone(), new Promise(r => setTimeout(r, 800))]).then(go); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) memoDone(); });
+  addEventListener('pagehide', memoDone);
   $('eraser').onclick = () => { tool.eraser = !tool.eraser; paintBar(); };
   $('undo').onclick = () => {
     const id = (mine[page] || []).pop();
