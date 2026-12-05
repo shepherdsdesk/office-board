@@ -168,19 +168,36 @@ export const FONTS = {
   'gaegu':          ['개구 (손글씨)', 'Gaegu', 'wght@400;700'],
   'hi-melody':      ['하이멜로디 (손글씨)', 'Hi Melody', '']
 };
-// 고른 글꼴만 불러오고 --bodyFont / --noteFont 변수를 정함
-export function applyFonts(el, body, note) {
-  const keys = [body, note].filter(k => FONTS[k]);
-  const id = 'userFonts', href = keys.length ? 'https://fonts.googleapis.com/css2?' + [...new Set(keys)].map(k => {
+// 구역별 글자 설정: 할 일 · 사역 시간표 · 포스트잇 · 다가오는 행사
+export const TYPE_SECTIONS = [
+  ['tasks', '오늘 할 일'], ['agenda', '사역 시간표'], ['notes', '포스트잇'], ['events', '다가오는 행사']
+];
+// dash.type = { tasks: { size, font }, ... }. 예전 설정(fontSize·bodyFont·noteFont)은 기본값으로 이어 씀
+export function typeOf(d, k) {
+  const t = (d && d.type && d.type[k]) || {};
+  const size = Number(t.size) || Number(d && d.fontSize) || FONT_SIZE.base;
+  const font = t.font !== undefined ? t.font : (k === 'notes' ? (d && d.noteFont) : (d && d.bodyFont)) || '';
+  return { size: Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, size)), font: FONTS[font] ? font : '' };
+}
+// 고른 글꼴만 한 번에 불러옴
+export function loadFonts(keys) {
+  keys = [...new Set(keys.filter(k => FONTS[k]))];
+  if (!keys.length) return;
+  const href = 'https://fonts.googleapis.com/css2?' + keys.map(k => {
     const [, fam, w] = FONTS[k]; return 'family=' + fam.replace(/ /g, '+') + (w ? ':' + w : '');
-  }).join('&') + '&display=swap' : '';
-  let link = document.getElementById(id);
-  if (href) {
-    if (!link) { link = document.createElement('link'); link.id = id; link.rel = 'stylesheet'; document.head.append(link); }
-    if (link.href !== href) link.href = href;
+  }).join('&') + '&display=swap';
+  let link = document.getElementById('userFonts');
+  if (!link) { link = document.createElement('link'); link.id = 'userFonts'; link.rel = 'stylesheet'; document.head.append(link); }
+  if (link.href !== href) link.href = href;
+}
+export const fontFamily = (k, fallback = 'sans-serif') => FONTS[k] ? `"${FONTS[k][1]}", ${fallback}` : '';
+// TV 화면에 구역별 크기(--s-구역)와 글꼴(--ff-구역, .ff-구역)을 적용
+export function applyType(el, d) {
+  const all = TYPE_SECTIONS.map(([k]) => [k, typeOf(d, k)]);
+  loadFonts(all.map(([, t]) => t.font));
+  for (const [k, t] of all) {
+    el.style.setProperty('--s-' + k, fontScale(t.size));
+    el.classList.toggle('ff-' + k, !!t.font);
+    if (t.font) el.style.setProperty('--ff-' + k, fontFamily(t.font, k === 'notes' ? 'cursive' : 'sans-serif'));
   }
-  el.classList.toggle('bodyFont', !!FONTS[body]);
-  el.classList.toggle('noteFont', !!FONTS[note]);
-  if (FONTS[body]) el.style.setProperty('--bodyFont', `"${FONTS[body][1]}", sans-serif`);
-  if (FONTS[note]) el.style.setProperty('--noteFont', `"${FONTS[note][1]}", cursive`);
 }

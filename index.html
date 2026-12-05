@@ -92,12 +92,12 @@
   #night .d { font-size: calc(2.4 * var(--u)); margin-top: calc(1 * var(--u)); color: #4a4a4a; }
   #status { position: absolute; right: calc(2 * var(--u)); bottom: calc(.6 * var(--u)); font-size: calc(1.3 * var(--u)); color: var(--muted); }
 </style>
-<link rel="stylesheet" href="studio.css?v=b1205">
-<link rel="stylesheet" href="atlas.css?v=b1205">
+<link rel="stylesheet" href="studio.css?v=b1206">
+<link rel="stylesheet" href="atlas.css?v=b1206">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="skins.css?v=b1205">
-<link rel="stylesheet" href="editions.css?v=b1205"><link rel="stylesheet" href="type.css?v=b1205c"><style>
+<link rel="stylesheet" href="skins.css?v=b1206">
+<link rel="stylesheet" href="editions.css?v=b1206"><link rel="stylesheet" href="type.css?v=b1206"><style>
 /* The diary uses live paper surfaces so the desk grain continues around each note. */
 #stage[data-sheet=diary]:not(.portrait) #grid:not(.equalTiles):not(.arranging){
  background-image:var(--leaf);background-position:35% 98%;background-size:auto 20%;background-repeat:no-repeat
@@ -185,7 +185,7 @@
   <div class="layer" id="night"><div class="t" id="nightTime"></div><div class="d" id="nightDate"></div></div>
   <div id="status">연결 중…</div>
 </div>
-<script src="firebase-config.js?v=b1205"></script>
+<script src="firebase-config.js?v=b1206"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 // 모듈이 옛 캐시와 섞여 못 뜨면 15초 뒤 새로 불러옵니다
@@ -193,11 +193,11 @@ setTimeout(function(){ if(!window.__boardReady){ var q=location.search.replace(/
 </script>
 <script type="module">
 import { refs, dashRef, loadKey, newKey, saveKey, setDoc, updateDoc, onSnapshot, query, where, drawStroke, drawPaper, fitCanvas,
-  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText, applyTheme, parseCalText, VERSION } from './common.js?v=b1205';
+  RATIO, PAGES, EMPTY_DASH, weekDays, dayKey, ddayText, applyTheme, parseCalText, VERSION } from './common.js?v=b1206';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=b1205';
+import { upcoming, visibleNotes, paper, weekStart } from './studio.js?v=b1206';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const FULL_MS = 30 * 1000;              // 마지막 필기 후 메모 전체 화면 유지 시간
 const LOADED = Date.now();
@@ -206,11 +206,10 @@ const pad2 = n => String(n).padStart(2, '0');
 let key = loadKey();
 if (!key) { key = newKey(); saveKey(key); }
 const { board, strokes } = refs(key);
-import { arrange } from './arrange.js?v=b1205';
+import { arrange } from './arrange.js?v=b1206';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { db, THEMES, fontScale, applyFonts } from './common.js?v=b1205';
-let lastFontSize = null;
-import { SKINS, LOGO, LEAF, CLIP, SCENE, svgUrl, weatherIcon, drawSkinPaper, drawStars } from './skin.js?v=b1205';
+import { db, THEMES, applyType } from './common.js?v=b1206';
+import { SKINS, LOGO, LEAF, CLIP, SCENE, svgUrl, weatherIcon, drawSkinPaper, drawStars } from './skin.js?v=b1206';
 $('mLogo').innerHTML = LOGO;
 document.querySelector('#grid .clock').insertAdjacentHTML('afterbegin', SCENE);
 $('stage').style.setProperty('--leaf', svgUrl(LEAF));
@@ -279,8 +278,7 @@ async function weather() {
 /* ---------- 2~5. 상황판 ---------- */
 const STATE_COLOR = { '사무실': '#5cc489', '외근': '#f0b45c', '심방': '#6fa8f0', '회의': '#b48cf0', '휴무': '#8592a8' };
 function renderDash() {
-  applyFonts($('stage'), dash.bodyFont, dash.noteFont);
-  if ((dash.fontSize || 15) !== lastFontSize) { lastFontSize = dash.fontSize || 15; requestAnimationFrame(layout); }
+  applyType($('stage'), dash); autoFit();
   renderOrder(dash);
   const edition=$('stage').dataset.edition;
   $('stage').dataset.skin=edition==='atlas' ? (dash.theme || 'navy') : edition;
@@ -371,7 +369,6 @@ function placeStage() {
   const u0 = (portrait ? Math.min(H, W * 1.25) : H) / 100;
   st.style.setProperty('--u', u0 + 'px');                        // 제목·틀은 그대로
   st.style.setProperty('--u0', u0 + 'px');
-  st.style.setProperty('--fs', fontScale(dash.fontSize));        // 글자 크기 설정은 내용에만 (type.css)
   return { W, H };
 }
 function layout() {
@@ -389,6 +386,7 @@ function layout() {
   drawPaper(full.paper.ctx, full.paper.W, full.paper.H);
   if (skin === 'starry') drawStars($('skinStars'), S.W, S.H);
   renderInk();
+  autoFit();
 }
 // Magnify a short note within the preview while keeping every stroke in view.
 function fitWrittenArea(ctx, strokes, width, height) {
@@ -475,6 +473,51 @@ onSnapshot(dashRef(key), snap => {
 function heartbeat() {
   updateDoc(board, { tv: { seen: new Date().toISOString(), w: innerWidth, h: innerHeight, rotation, theme, version: VERSION, ua: navigator.userAgent.slice(0, 160) } }).catch(() => {});
 }
+
+
+/* ---------- 구역 자동 맞춤 ----------
+   각 구역(할 일·시간표·포스트잇·행사)의 내용이 칸을 넘치면 글자를 조금씩 줄여 꼭 맞게 합니다.
+   편집 화면에서 고른 크기가 최대치이고, 넘칠 때만 줄입니다 (최소 50%). */
+const FIT = [
+  ['tasks',  '[data-tile=tasks]',  '#tasks'],
+  ['agenda', '[data-tile=agenda]', '#week'],
+  ['notes',  '[data-tile=notes]',  '#notes'],
+  ['events', '[data-tile=events]', '#ddays']
+];
+function overflows(box) {
+  return box && box.offsetParent !== null && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1);
+}
+function fitSection([k, panelSel, bodySel]) {
+  const st = $('stage'), panel = document.querySelector('#grid ' + panelSel), body = document.querySelector('#grid ' + bodySel);
+  st.style.setProperty('--fit-' + k, 1);
+  if (!panel || !body || panel.offsetParent === null) return;
+  const over = () => overflows(panel) || overflows(body);
+  if (!over()) return;
+  let lo = 0.5, hi = 1;
+  for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; st.style.setProperty('--fit-' + k, mid); if (over()) hi = mid; else lo = mid; }
+  st.style.setProperty('--fit-' + k, lo.toFixed(3));
+}
+// 목회 다이어리: 할 일 개수에 따라 왼쪽 위·아래 칸 높이를 나눔
+function diaryRows() {
+  const grid = $('grid'), st = $('stage');
+  grid.style.gridTemplateRows = '';
+  if (st.dataset.sheet !== 'diary' || st.classList.contains('portrait') || grid.classList.contains('equalTiles') || grid.classList.contains('arranging')) return;
+  const top = grid.querySelector('[data-sheet-slot=j0]');
+  const n = top ? (top.querySelector('#tasks, #week')?.children.length || 0) : 0;
+  const a = Math.min(44, Math.max(24, 12 + n * 6.5));
+  const extras = grid.classList.contains('sheetEvents') || grid.classList.contains('sheetClock');
+  grid.style.gridTemplateRows = extras
+    ? `minmax(0,${a * .86}fr) minmax(0,${63 - a * .86}fr) minmax(0,25fr) minmax(0,12fr)`
+    : `minmax(0,${a}fr) minmax(0,${73 - a}fr) minmax(0,27fr)`;
+}
+let fitQueued = false;
+function autoFit() {
+  if (fitQueued) return; fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; diaryRows(); FIT.forEach(fitSection); });
+}
+new MutationObserver(autoFit).observe($('grid'), { childList: true, subtree: true, characterData: true });
+document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', autoFit);
+addEventListener('resize', autoFit);
 
 /* ---------- 잔상 방지: 10분마다 화면 전체를 몇 픽셀씩 옮김 ---------- */
 let shift = 0;

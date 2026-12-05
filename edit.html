@@ -46,14 +46,15 @@
 
   [hidden]{display:none!important}#tabs,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#tabs{max-width:1100px;margin:12px auto 0;padding:0 16px}
   #tabs button{flex:1}.controls{margin:.6em 0}.controls input{width:auto;max-width:100%}
-  .typeBox { margin-top: 14px; border-top: 1px solid #e3e8f0; padding-top: 12px; display: grid; gap: 10px; }
-  .typeRow { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px; }
-  .typeRow select { grid-column: 2 / 4; width: 100%; }
-  .typeRow b { text-align: right; }
-  .typeRow input[type=range] { padding: 0; border: 0; background: transparent; }
-  .typePreview { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .typePreview div { background: #f4f1ea; border-radius: 10px; padding: 12px; text-align: center; font-size: 20px; }
-  #previewNote { background: #f3e7aa !important; }
+  .typeBox { margin-top: 14px; border-top: 1px solid #e3e8f0; padding-top: 12px; display: grid; gap: 12px; }
+  .typeBox h3 { margin: 0; font-size: 15px; }
+  .typeSec { display: grid; grid-template-columns: 104px 1fr 34px; grid-template-areas: "name range val" "name font font" "prev prev prev"; align-items: center; gap: 6px 10px; padding: 10px 12px; background: #f7f8fb; border-radius: 12px; }
+  .typeSec > span { grid-area: name; font-weight: 700; align-self: start; padding-top: 4px; }
+  .typeSec input[type=range] { grid-area: range; padding: 0; border: 0; background: transparent; width: 100%; }
+  .typeSec b { grid-area: val; text-align: right; }
+  .typeSec select { grid-area: font; width: 100%; }
+  .typeSec .prev { grid-area: prev; background: #f4f1ea; border-radius: 8px; padding: 8px 10px; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .typeSec[data-k=notes] .prev { background: #f3e7aa; font-family: "Nanum Pen Script", cursive; font-size: 22px; }
   .noteCompose{display:grid;grid-template-columns:1fr 1fr;gap:16px}textarea,select{font:inherit;color:inherit;padding:.6em;border:1px solid #ccd6d0;border-radius:8px}
   textarea{width:100%;resize:vertical}#stickyInk{width:100%;height:120px;background:#faf8ed;touch-action:none;border:1px solid #ddd8c9;border-radius:8px}
   .noteRow{padding:12px 0;border-top:1px solid #ddd;display:grid;grid-template-columns:minmax(100px,24%) 1fr;gap:12px}
@@ -61,7 +62,7 @@
   #msg:not(:empty){background:#243652;color:white;padding:10px;z-index:4}
   @media(max-width:600px){.noteCompose,.noteRow{grid-template-columns:1fr}main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<link rel="stylesheet" href="atlas.css?v=b1205"><link rel="stylesheet" href="editions.css?v=b1205"></head>
+<link rel="stylesheet" href="atlas.css?v=b1206"><link rel="stylesheet" href="editions.css?v=b1206"></head>
 <body>
 <nav><a id="toPad" href="pad.html">펜슬 메모</a><a class="on" id="secret" href="#">상황판 편집</a></nav>
 <div id="tabs"></div><main id="main">
@@ -95,11 +96,9 @@
     <div class="themes" id="themes"></div>
     <div class="empty">TV를 세로로 세웠다면 세로를 고르세요. 화면이 거꾸로 보이면 다른 세로 방향을 고르면 됩니다.</div>
     <div class="typeBox">
-      <div class="typeRow"><span>글자 크기</span><input id="fontSize" type="range" min="5" max="30" step="1"><b id="fontSizeVal">15</b></div>
-      <div class="typeRow"><span>본문 글꼴</span><select id="bodyFont"></select></div>
-      <div class="typeRow"><span>포스트잇 글꼴</span><select id="noteFont"></select></div>
-      <div class="typePreview"><div id="previewBody">사역 보드 · 오늘 할 일 09:42</div><div id="previewNote">찬양팀에 순서 보내기</div></div>
-      <div class="empty">글자 크기는 5~30 (기본 15). 바꾸면 TV에 바로 반영됩니다.</div>
+      <h3>글자 — 구역마다 크기와 글꼴을 따로</h3>
+      <div id="typeSecs"></div>
+      <div class="empty">크기는 5~30 (기본 15). 칸에 다 들어가지 않으면 TV가 그 구역만 알아서 줄여 맞춥니다. 제목과 시계는 디자인 그대로입니다.</div>
     </div>
   </section>
 <section class="card"><h2>알림 배너</h2>
@@ -123,12 +122,12 @@
   </section>
 </main>
 <div id="msg"></div>
-<script src="firebase-config.js?v=b1205"></script>
+<script src="firebase-config.js?v=b1206"></script>
 <script type="module">
-import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid, FONTS, FONT_SIZE, applyFonts } from './common.js?v=b1205';
+import { dashRef, loadKey, setDoc, onSnapshot, EMPTY_DASH, STATES, THEMES, dayKey, ddayText, uid, FONTS, FONT_SIZE, TYPE_SECTIONS, typeOf, loadFonts, fontFamily, fontScale } from './common.js?v=b1206';
 
-import { initEditor } from './editor-studio.js?v=b1205';
-import { db } from './common.js?v=b1205';
+import { initEditor } from './editor-studio.js?v=b1206';
+import { db } from './common.js?v=b1206';
 import { runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -149,7 +148,7 @@ async function change(mutator){
     if(JSON.stringify(data)!==before)tx.set(ref,data,{merge:true});
   });
 }
-import { tiles, arrange } from './arrange.js?v=b1205';
+import { tiles, arrange } from './arrange.js?v=b1206';
 for(const [id,label] of Object.entries(tiles)){const tile=el('div','',label);tile.dataset.tile=id;$('layoutMini').append(tile);}
 const renderOrder=arrange({grid:$('layoutMini'),toolbar:$('miniTools'),notice:$('miniNotice'),change,always:true});
 const renderStudio=initEditor({key,getDash:()=>dash,change,msg});
@@ -253,25 +252,35 @@ $('ddAdd').onclick = addDday; enter('ddTitle', addDday);
 $('taskAdd').onclick = addTask; enter('taskTitle', addTask);
 $('evDate').value = dayKey(new Date());
 
-/* ---------- 글자 크기·글꼴 ---------- */
+/* ---------- 구역별 글자 크기·글꼴 ---------- */
+const SAMPLE = { tasks: '금요예배 설교 원고 마무리', agenda: '12-10 10:30  사랑방 심방', notes: '찬양팀에 순서 보내기', events: '성탄절  D-20' };
 const fontOpts = first => [new Option(first, ''), ...Object.entries(FONTS).map(([k, [name]]) => new Option(name, k))];
-$('bodyFont').replaceChildren(...fontOpts('테마 기본 글꼴'));
-$('noteFont').replaceChildren(...fontOpts('테마 기본 손글씨'));
+$('typeSecs').replaceChildren(...TYPE_SECTIONS.map(([k, name]) => {
+  const box = document.createElement('div'); box.className = 'typeSec'; box.dataset.k = k;
+  box.innerHTML = `<span>${name}</span><input type="range" min="${FONT_SIZE.min}" max="${FONT_SIZE.max}" step="1" aria-label="${name} 글자 크기"><b>15</b><select aria-label="${name} 글꼴"></select><div class="prev">${SAMPLE[k]}</div>`;
+  box.querySelector('select').replaceChildren(...fontOpts(k === 'notes' ? '디자인 기본 손글씨' : '디자인 기본 글꼴'));
+  const range = box.querySelector('input'), sel = box.querySelector('select');
+  range.oninput = () => { box.querySelector('b').textContent = range.value; box.querySelector('.prev').style.fontSize = (18 * fontScale(range.value)).toFixed(1) + 'px'; };
+  range.onchange = () => saveType({ type: { [k]: { size: Number(range.value) } } });
+  sel.onchange = () => { loadFonts([sel.value]); box.querySelector('.prev').style.fontFamily = fontFamily(sel.value); saveType({ type: { [k]: { font: sel.value } } }); };
+  return box;
+}));
 function showType(d) {
-  const fs = Number(d.fontSize) || FONT_SIZE.base;
-  if (document.activeElement !== $('fontSize')) $('fontSize').value = fs;
-  $('fontSizeVal').textContent = $('fontSize').value;
-  $('bodyFont').value = d.bodyFont || ''; $('noteFont').value = d.noteFont || '';
-  applyFonts(document.querySelector('.typePreview'), d.bodyFont, d.noteFont);
-  $('previewBody').style.fontFamily = FONTS[d.bodyFont] ? `"${FONTS[d.bodyFont][1]}"` : '';
-  $('previewNote').style.fontFamily = FONTS[d.noteFont] ? `"${FONTS[d.noteFont][1]}"` : '"Nanum Pen Script", cursive';
+  const keys = [];
+  for (const [k] of TYPE_SECTIONS) {
+    const t = typeOf(d, k), box = document.querySelector(`.typeSec[data-k=${k}]`);
+    const range = box.querySelector('input'), sel = box.querySelector('select');
+    if (document.activeElement !== range) range.value = t.size;
+    box.querySelector('b').textContent = range.value;
+    if (document.activeElement !== sel) sel.value = t.font;
+    const prev = box.querySelector('.prev');
+    prev.style.fontFamily = fontFamily(sel.value); prev.style.fontSize = ((k === 'notes' ? 22 : 18) * fontScale(range.value)).toFixed(1) + 'px';
+    keys.push(sel.value);
+  }
+  loadFonts(keys);
 }
 const saveType = fields => setDoc(ref, fields, { merge: true }).then(() => { $('msg').textContent = '저장됨 ✓'; setTimeout(() => $('msg').textContent = '', 1500); })
   .catch(e => { $('msg').textContent = '저장 실패 — ' + (e.code || e.message); });
-$('fontSize').oninput = () => { $('fontSizeVal').textContent = $('fontSize').value; };
-$('fontSize').onchange = () => saveType({ fontSize: Number($('fontSize').value) });
-$('bodyFont').onchange = () => { saveType({ bodyFont: $('bodyFont').value }); showType({ ...dash, bodyFont: $('bodyFont').value, noteFont: $('noteFont').value }); };
-$('noteFont').onchange = () => { saveType({ noteFont: $('noteFont').value }); showType({ ...dash, bodyFont: $('bodyFont').value, noteFont: $('noteFont').value }); };
 onSnapshot(ref, snap => { if (snap.exists()) showType(snap.data()); });
 showType({});
 

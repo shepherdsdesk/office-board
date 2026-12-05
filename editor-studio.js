@@ -1,5 +1,5 @@
-import { day, papers, paper, weekStart } from './studio.js?v=b1205';
-import { uid } from './common.js?v=b1205';
+import { day, papers, paper, weekStart } from './studio.js?v=b1206';
+import { uid } from './common.js?v=b1206';
 const $=id=>document.getElementById(id);
 const clone=v=>JSON.parse(JSON.stringify(v));
 export function initEditor({key,getDash,change,msg}) {
