@@ -497,23 +497,35 @@ function fitSection([k, panelSel, bodySel]) {
   for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; st.style.setProperty('--fit-' + k, mid); if (over()) hi = mid; else lo = mid; }
   st.style.setProperty('--fit-' + k, lo.toFixed(3));
 }
-// 목회 다이어리: 할 일 개수에 따라 왼쪽 위·아래 칸 높이를 나눔
+// 칸 안 내용이 실제로 필요한 높이 (늘어나는 칸은 그 안 줄들의 합)
+function naturalHeight(panel) {
+  if (!panel) return 0;
+  const cs = getComputedStyle(panel);
+  let h = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  for (const c of panel.children) {
+    if (c.offsetParent === null) continue;
+    const grow = parseFloat(getComputedStyle(c).flexGrow) > 0;
+    const m = parseFloat(getComputedStyle(c).marginTop) + parseFloat(getComputedStyle(c).marginBottom);
+    h += m + (grow ? [...c.children].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0) + parseFloat(getComputedStyle(c).rowGap || 0) * Math.max(0, c.children.length - 1) : c.offsetHeight);
+  }
+  return h;
+}
+// 목회 다이어리: 왼쪽 위(할 일)·아래(시간표) 칸 높이를 내용 양에 맞게 나눔
 function diaryRows() {
   const grid = $('grid'), st = $('stage');
   grid.style.gridTemplateRows = '';
   if (st.dataset.sheet !== 'diary' || st.classList.contains('portrait') || grid.classList.contains('equalTiles') || grid.classList.contains('arranging')) return;
-  const top = grid.querySelector('[data-sheet-slot=j0]');
-  const n = top ? (top.querySelector('#tasks, #week')?.children.length || 0) : 0;
-  const a = Math.min(44, Math.max(24, 12 + n * 6.5));
   const extras = grid.classList.contains('sheetEvents') || grid.classList.contains('sheetClock');
-  grid.style.gridTemplateRows = extras
-    ? `minmax(0,${a * .86}fr) minmax(0,${63 - a * .86}fr) minmax(0,25fr) minmax(0,12fr)`
-    : `minmax(0,${a}fr) minmax(0,${73 - a}fr) minmax(0,27fr)`;
+  const left = extras ? 88 : 100, notesRows = extras ? 63 : 73, tail = extras ? 25 : 27;
+  const top = naturalHeight(grid.querySelector('[data-sheet-slot=j0]')), bottom = naturalHeight(grid.querySelector('[data-sheet-slot=j3]'));
+  if (!top || !bottom) return;
+  const r1 = Math.min(notesRows - 12, Math.max(20, left * top / (top + bottom)));
+  grid.style.gridTemplateRows = `minmax(0,${r1.toFixed(1)}fr) minmax(0,${(notesRows - r1).toFixed(1)}fr) minmax(0,${tail}fr)` + (extras ? ' minmax(0,12fr)' : '');
 }
 let fitQueued = false;
 function autoFit() {
   if (fitQueued) return; fitQueued = true;
-  requestAnimationFrame(() => { fitQueued = false; diaryRows(); FIT.forEach(fitSection); });
+  requestAnimationFrame(() => { fitQueued = false; const st = $('stage'); FIT.forEach(([k]) => st.style.setProperty('--fit-' + k, 1)); diaryRows(); FIT.forEach(fitSection); });
 }
 new MutationObserver(autoFit).observe($('grid'), { childList: true, subtree: true, characterData: true });
 document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', autoFit);

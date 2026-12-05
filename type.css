@@ -26,3 +26,6 @@
 
 /* 종이 수첩·목회 다이어리: 펜슬 메모 가운데 생기던 사각형 테두리 없앰 (종이 줄무늬는 칸 전체에 깔림) */
 #stage[data-edition=journal] #grid .pencilPanel #mini canvas { box-shadow: none; border-radius: 0; }
+
+/* 종이 수첩·별빛: '진행' 표시를 할 일과 같은 줄에 작게 */
+#stage:is([data-edition=journal],[data-edition=sky]) #grid .taskLine small { display: inline; font-size: .62em; margin: 0 .45em 0 0; opacity: .75; }
