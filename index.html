@@ -462,6 +462,7 @@ onSnapshot(board, snap => {
 
 onSnapshot(dashRef(key), snap => {
   dash = snap.exists() ? { ...EMPTY_DASH, ...snap.data() } : EMPTY_DASH;
+  try { localStorage.setItem('dashCache:' + key, JSON.stringify(snap.exists() ? snap.data() : {})); } catch (e) {}
   cal = parseCalText(dash.calText);
   const r = [0, 90, 270].includes(Number(dash.rotation)) ? Number(dash.rotation) : 0;
   if (r !== rotation) { rotation = r; layout(); }
@@ -543,6 +544,15 @@ let shift = 0;
 function antiBurn() { shift = (shift + 1) % 4; const o = [[0, 0], [3, 2], [-2, 3], [2, -3]][shift]; $('grid').style.transform = `translate(${o[0]}px, ${o[1]}px)`; }
 
 applyTheme($('stage'), 'navy'); theme = 'navy';
+// 마지막으로 본 화면을 기억했다가 켜자마자 그대로 보여 줌 (연결되기 전 빈 기본 화면이 잠깐 뜨지 않게)
+try {
+  const c = JSON.parse(localStorage.getItem('dashCache:' + key) || 'null');
+  if (c) {
+    dash = { ...EMPTY_DASH, ...c }; cal = parseCalText(dash.calText);
+    rotation = [0, 90, 270].includes(Number(dash.rotation)) ? Number(dash.rotation) : 0;
+    theme = dash.theme || 'navy'; applyTheme($('stage'), theme);
+  }
+} catch (e) {}
 layout(); renderDash(); watchPage();
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60 * 1000);
